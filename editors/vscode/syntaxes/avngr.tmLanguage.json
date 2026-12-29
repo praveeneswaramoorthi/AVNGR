@@ -1,0 +1,91 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "AVNGR",
+  "scopeName": "source.avngr",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#identifiers" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.avngr",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.avngr",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.avngr",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.avngr",
+              "match": "\\\\."
+            },
+            {
+              "name": "variable.other.interpolation.avngr",
+              "match": "\\{[A-Za-z_][A-Za-z0-9_]*\\}"
+            }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.avngr",
+          "match": "\\b[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?\\b"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.avngr",
+          "match": "\\b(stark|banner|jarvis|mission|extract|hero|worth|snap|patrol|endgame|assemble|shield|breach|portal|cerebro|break|continue|as|in)\\b"
+        },
+        {
+          "name": "constant.language.avngr",
+          "match": "\\b(true|false|null)\\b"
+        },
+        {
+          "name": "keyword.other.http.avngr",
+          "match": "\\b(GET|POST|PUT|DELETE)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.avngr",
+          "match": "\\b(int|float|bool|string|json|list|map)\\b"
+        },
+        {
+          "name": "entity.name.type.avngr",
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+        }
+      ]
+    },
+    "identifiers": {
+      "patterns": [
+        {
+          "name": "variable.other.avngr",
+          "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
+        }
+      ]
+    }
+  }
+}

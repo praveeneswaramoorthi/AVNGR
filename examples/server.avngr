@@ -1,0 +1,76 @@
+// AVNGR example: a small JSON API backed by PostgreSQL.
+//
+// Run it with:
+//   DATABASE_URL=postgres://user:pass@localhost/avngr avngr run examples/server.avngr
+//
+// The SQL table used by the portals below:
+//   CREATE TABLE users (
+//       id    BIGSERIAL PRIMARY KEY,
+//       name  TEXT    NOT NULL,
+//       score BIGINT  NOT NULL
+//   );
+
+assemble http
+assemble sql
+
+// hero = struct + impl (Debug, Clone, Serialize, Deserialize)
+hero User {
+    id: int
+    name: string
+    score: int
+
+    // constructor
+    mission new(id: int, name: string, score: int) -> User {
+        extract User { id: id, name: name, score: score, }
+    }
+
+    // method (mutates self.score, so it compiles to `&mut self`)
+    mission boost(self, amount: int) -> int {
+        self.score = self.score + amount
+        extract self.score
+    }
+}
+
+// DSA helper: find the highest score in a list.
+mission find_top_score(scores: list<int>) -> int {
+    banner best = 0
+    patrol score in scores {
+        worth score > best {
+            best = score
+        }
+    }
+    extract best
+}
+
+// GET /users/:id  ->  one user as JSON, or 404
+portal GET "/users/:id"(id: int) {
+    shield cerebro db.query_one(
+    "SELECT id, name, score FROM users WHERE id = $1",
+    [id]
+    ) as user { extract http.json(user) } breach err {
+        extract http.error(404, "User not found")
+    }
+}
+
+// POST /users  ->  create a user, respond 201 with the inserted row
+portal POST "/users"(payload: User) {
+    shield cerebro db.query_one(
+    "INSERT INTO users (name, score) VALUES ($1, $2) RETURNING id, name, score",
+    [payload.name, payload.score]
+    ) as user { extract http.status(201, user) } breach err {
+        extract http.error(500, "Failed to create user")
+    }
+}
+
+mission main() {
+    // A quick tour of heroes and DSA helpers before the server starts.
+    banner sample = User.new(0, "Tony Stark", 10)
+    stark boosted = sample.boost(5)
+    stark top = find_top_score([boosted, 7, 3])
+    jarvis("AVNGR demo: boosted score = {}, top score = {}", boosted, top)
+
+    // Connects using the DATABASE_URL environment variable.
+    stark db = sql.connect("DATABASE_URL")
+    jarvis("AVNGR server listening on http://0.0.0.0:8080")
+    http.listen(8080)
+}

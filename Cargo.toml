@@ -1,0 +1,16 @@
+[package]
+name = "avngr"
+version = "0.1.0"
+edition = "2021"
+description = "AVNGR - a tiny transpiled language that compiles to Rust (Tokio + Axum + sqlx + serde)"
+license = "MIT"
+
+[lib]
+name = "avngr"
+path = "src/lib.rs"
+
+[[bin]]
+name = "avngr"
+path = "src/main.rs"
+
+[dependencies]
