@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AVNGR — User Guide & Documentation</title>
+  <meta name="description" content="Official user guide for AVNGR (Avengers++), a superhero-themed language that transpiles to native Rust (Tokio + Axum + sqlx + serde)." />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121722;
+      --surface-2: #182030;
+      --border: #243047;
+      --text: #e6ecf5;
+      --muted: #93a4bd;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --code-bg: #0d111a;
+      --success: #34d399;
+      --radius: 10px;
+      --sidebar-w: 250px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Layout */
+    .layout { display: flex; min-height: 100vh; }
+
+    aside.sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: 0.04em;
+      color: #fff;
+      margin-bottom: 18px;
+    }
+    .brand .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #7dd3fc 0%, var(--accent) 60%, #0284c7 100%);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    .version-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-left: auto;
+    }
+
+    .nav-group {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 18px 8px 6px;
+      font-weight: 600;
+    }
+    aside.sidebar nav a {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 0.92rem;
+      opacity: 0.85;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    aside.sidebar nav a:hover {
+      background: var(--surface-2);
+      text-decoration: none;
+      opacity: 1;
+    }
+
+    main {
+      flex: 1;
+      min-width: 0;
+      padding: 40px 48px 80px;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 36px 36px 32px;
+      border-radius: 16px;
+      background:
+        radial-gradient(600px circle at 85% 15%, rgba(56, 189, 248, 0.14), transparent 55%),
+        radial-gradient(500px circle at 15% 85%, rgba(245, 158, 11, 0.10), transparent 55%),
+        var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 40px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 2.4rem;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p {
+      margin: 0 0 22px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 650px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .btn:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #06101b;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #7dd3fc; border-color: #7dd3fc; }
+
+    /* Sections */
+    section { margin-bottom: 48px; scroll-margin-top: 24px; }
+    h2 {
+      font-size: 1.55rem;
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      color: #fff;
+    }
+    h3 {
+      font-size: 1.15rem;
+      margin: 24px 0 8px;
+      color: var(--accent-2);
+    }
+    p { margin: 8px 0 14px; color: var(--text); opacity: 0.94; }
+
+    /* Code blocks */
+    .code-wrap {
+      position: relative;
+      margin: 12px 0 18px;
+    }
+    pre {
+      margin: 0;
+      padding: 16px 18px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      color: #d6e2f5;
+    }
+    code {
+      font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      background: var(--surface-2);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+      color: #93c5fd;
+    }
+    pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: #fff; border-color: var(--accent); }
+    .copy-btn.copied { color: var(--success); border-color: var(--success); }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .callout {
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      background: rgba(245, 158, 11, 0.09);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      margin: 16px 0;
+      font-size: 0.94rem;
+    }
+
+    footer {
+      margin-top: 60px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 820px) {
+      .layout { flex-direction: column; }
+      aside.sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      main { padding: 24px 18px 60px; }
+      .hero h1 { font-size: 1.85rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="dot"></span>
+        <span>AVNGR</span>
+        <span class="version-pill">v0.2.0</span>
+      </div>
+      <nav>
+        <div class="nav-group">Getting Started</div>
+        <a href="#install">Installation</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#cli">CLI Reference</a>
+        <a href="#vscode">VS Code Extension</a>
+
+        <div class="nav-group">Language Guide</div>
+        <a href="#keywords">Keyword Cheat Sheet</a>
+        <a href="#variables">Variables & Types</a>
+        <a href="#strings">String Interpolation</a>
+        <a href="#control-flow">Control Flow & Loops</a>
+        <a href="#missions">Missions (Functions)</a>
+        <a href="#heroes">Heroes (Structs)</a>
+        <a href="#modules">Modules & Imports</a>
+
+        <div class="nav-group">Backend</div>
+        <a href="#http">HTTP Portals</a>
+        <a href="#sql">SQL, Cerebro & Shield</a>
+        <a href="#example">Full Server Example</a>
+        <a href="#troubleshooting">Windows Troubleshooting</a>
+      </nav>
+    </aside>
+
+    <main>
+      <div class="hero">
+        <h1>Build native Rust APIs with <span>AVNGR</span></h1>
+        <p>
+          <strong>AVNGR</strong> (Avengers++) is a tiny, superhero-themed language that transpiles
+          <code>.avngr</code> source into clean, native Rust powered by
+          <strong>Tokio + Axum + sqlx + serde</strong>.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#quickstart">Get Started</a>
+          <a class="btn" href="https://github.com/praveeneswaramoorthi/AVNGR" target="_blank" rel="noopener">GitHub Repo</a>
+          <a class="btn" href="https://crates.io/crates/avngr" target="_blank" rel="noopener">crates.io</a>
+          <a class="btn" href="https://github.com/praveeneswaramoorthi/AVNGR/releases" target="_blank" rel="noopener">Releases & VSIX</a>
+        </div>
+      </div>
+
+      <section id="install">
+        <h2>Installation</h2>
+        <p>First install <strong>Rust</strong> from <a href="https://rustup.rs/" target="_blank" rel="noopener">rustup.rs</a> (required to compile <code>.avngr</code> programs into native binaries), then restart your terminal.</p>
+
+        <h3>Option 1: Install from crates.io (Recommended)</h3>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>cargo install avngr</code></pre>
+        </div>
+
+        <h3>Option 2: Install from GitHub</h3>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>cargo install --git https://github.com/praveeneswaramoorthi/AVNGR.git</code></pre>
+        </div>
+
+        <h3>Option 3: Prebuilt Binaries</h3>
+        <p>Download <code>avngr-windows-x86_64.zip</code>, <code>avngr-linux-x86_64.tar.gz</code>, or <code>avngr-macos-arm64.tar.gz</code> from <a href="https://github.com/praveeneswaramoorthi/AVNGR/releases" target="_blank" rel="noopener">GitHub Releases</a>, extract it, and add the folder to your <code>PATH</code>.</p>
+
+        <p>Verify your environment:</p>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>avngr version
+avngr doctor</code></pre>
+        </div>
+      </section>
+
+      <section id="quickstart">
+        <h2>Quick Start</h2>
+        <p>Scaffold a brand-new project with <code>avngr init</code> and run it:</p>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>avngr init my-app
+cd my-app
+avngr run main.avngr</code></pre>
+        </div>
+        <p>This creates <code>main.avngr</code>, <code>.gitignore</code>, and <code>.env.example</code>. Inside <code>main.avngr</code>:</p>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>mission main() {
+    jarvis("Avengers, assemble!")
+}</code></pre>
+        </div>
+      </section>
+
+      <section id="cli">
+        <h2>CLI Reference</h2>
+        <table>
+          <thead>
+            <tr><th>Command</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>avngr init &lt;dir&gt;</code></td><td>Scaffold a new AVNGR project (<code>main.avngr</code>, <code>.gitignore</code>, <code>.env.example</code>).</td></tr>
+            <tr><td><code>avngr doctor</code></td><td>Check required tools (<code>rustc</code>, <code>cargo</code>, and C compiler for <code>assemble sql</code>).</td></tr>
+            <tr><td><code>avngr check &lt;file.avngr&gt;</code></td><td>Validate syntax and semantics without generating code.</td></tr>
+            <tr><td><code>avngr run &lt;file.avngr&gt; [--release]</code></td><td>Transpile, build (debug by default), and run the binary.</td></tr>
+            <tr><td><code>avngr build &lt;file.avngr&gt; [--out &lt;dir&gt;]</code></td><td>Transpile and compile an optimized release binary.</td></tr>
+            <tr><td><code>avngr fmt &lt;file.avngr&gt;</code></td><td>Format an <code>.avngr</code> file in place (4-space indentation).</td></tr>
+            <tr><td><code>avngr watch &lt;file.avngr&gt; [--release]</code></td><td>Auto-rebuild and rerun whenever the file is saved.</td></tr>
+            <tr><td><code>avngr version</code></td><td>Print the compiler version.</td></tr>
+            <tr><td><code>avngr help</code></td><td>Show CLI usage information.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="vscode">
+        <h2>VS Code Extension</h2>
+        <p>Get syntax highlighting and language configuration for <code>.avngr</code> files:</p>
+        <ul>
+          <li>Search for <strong>AVNGR</strong> (<code>AVNGR.avngr-vscode</code>) in the VS Code Extensions tab (<code>Ctrl+Shift+X</code>), or</li>
+          <li>Download <code>avngr-vscode.vsix</code> from <a href="https://github.com/praveeneswaramoorthi/AVNGR/releases" target="_blank" rel="noopener">GitHub Releases</a> and run:</li>
+        </ul>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>code --install-extension avngr-vscode.vsix</code></pre>
+        </div>
+      </section>
+
+      <section id="keywords">
+        <h2>Keyword Cheat Sheet</h2>
+        <table>
+          <thead>
+            <tr><th>AVNGR</th><th>Meaning</th><th>Emitted Rust</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>stark x = ...</code></td><td>Immutable variable</td><td><code>let x = ...;</code></td></tr>
+            <tr><td><code>banner x = ...</code></td><td>Mutable variable</td><td><code>let mut x = ...;</code></td></tr>
+            <tr><td><code>jarvis("...", ...)</code></td><td>Print to stdout</td><td><code>println!("...", ...);</code></td></tr>
+            <tr><td><code>mission</code></td><td>Function or hero method</td><td><code>fn</code></td></tr>
+            <tr><td><code>extract expr</code></td><td>Return a value</td><td><code>return expr;</code></td></tr>
+            <tr><td><code>hero</code></td><td>Struct + <code>impl</code> block</td><td><code>struct</code> / <code>impl</code> with serde derives</td></tr>
+            <tr><td><code>worth</code> / <code>snap</code></td><td>If / else if / else</td><td><code>if</code> / <code>else if</code> / <code>else</code></td></tr>
+            <tr><td><code>patrol x in list</code></td><td>For-each loop</td><td><code>for x in list</code></td></tr>
+            <tr><td><code>endgame cond</code></td><td>While loop</td><td><code>while cond</code></td></tr>
+            <tr><td><code>break</code> / <code>continue</code></td><td>Loop control</td><td><code>break;</code> / <code>continue;</code></td></tr>
+            <tr><td><code>assemble</code></td><td>Import module or file</td><td><code>use</code> / compile-time merge</td></tr>
+            <tr><td><code>portal</code></td><td>HTTP route handler</td><td>Axum route handler</td></tr>
+            <tr><td><code>cerebro</code></td><td>SQL query (sqlx)</td><td><code>sqlx::query(...).bind(...)</code></td></tr>
+            <tr><td><code>shield</code> / <code>breach</code></td><td>Result / error handling</td><td><code>match</code> on <code>Ok</code> / <code>Err</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="variables">
+        <h2>Variables & Types</h2>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>stark name = "Tony"              // immutable (let)
+banner score = 10                // mutable (let mut)
+score += 5
+
+stark ratio: float = 1.5
+stark ok: bool = true
+stark items: list&lt;int&gt; = list.new()
+stark ages: map&lt;string, int&gt; = map.new()</code></pre>
+        </div>
+        <p>Built-in types: <code>int</code> (<code>i64</code>), <code>float</code> (<code>f64</code>), <code>bool</code>, <code>string</code>, <code>json</code> (<code>serde_json::Value</code>), <code>list&lt;T&gt;</code>, <code>map&lt;K, V&gt;</code>, and custom <code>hero</code> types.</p>
+      </section>
+
+      <section id="strings">
+        <h2>String Interpolation</h2>
+        <p>Double-quoted strings interpolate simple <code>{ident}</code> placeholders automatically:</p>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>stark hero_name = "Steve"
+banner level = 99
+jarvis("Hello, {hero_name}! Level: {level}")
+// Escape literal braces with {{ and }}</code></pre>
+        </div>
+      </section>
+
+      <section id="control-flow">
+        <h2>Control Flow & Loops</h2>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>worth score &gt; 90 {
+    jarvis("Omega level")
+} snap worth score &gt; 50 {
+    jarvis("Avenger level")
+} snap {
+    jarvis("Trainee")
+}
+
+patrol n in [1, 2, 3, 4] {
+    worth n == 2 { continue }
+    jarvis(n)
+}
+
+banner i = 0
+endgame i &lt; 3 {
+    i += 1
+}</code></pre>
+        </div>
+      </section>
+
+      <section id="missions">
+        <h2>Missions (Functions)</h2>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>mission find_top_score(scores: list&lt;int&gt;) -&gt; int {
+    banner best = 0
+    patrol score in scores {
+        worth score &gt; best {
+            best = score
+        }
+    }
+    extract best
+}</code></pre>
+        </div>
+      </section>
+
+      <section id="heroes">
+        <h2>Heroes (Structs & Methods)</h2>
+        <p>Every <code>hero</code> automatically derives <code>Debug, Clone, Serialize, Deserialize</code>. Methods that mutate <code>self</code> automatically compile to <code>&amp;mut self</code>.</p>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>hero User {
+    id: int
+    name: string
+    score: int
+
+    mission new(id: int, name: string, score: int) -&gt; User {
+        extract User { id: id, name: name, score: score }
+    }
+
+    mission boost(self, amount: int) -&gt; int {
+        self.score = self.score + amount
+        extract self.score
+    }
+}</code></pre>
+        </div>
+      </section>
+
+      <section id="modules">
+        <h2>Modules & Imports</h2>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>assemble http                    // HTTP portals, http.listen, http.json, http.cors
+assemble sql                     // sql.connect, cerebro, auto-loads .env
+assemble "./helpers.avngr"       // merge another .avngr file
+assemble "./auth.avngr" as auth  // namespaced import: auth.User, auth.verify(...)</code></pre>
+        </div>
+      </section>
+
+      <section id="http">
+        <h2>HTTP Portals</h2>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>assemble http
+
+portal GET "/ping" {
+    extract http.json("pong")
+}
+
+mission main() {
+    http.cors()
+    http.listen(8080)
+}</code></pre>
+        </div>
+      </section>
+
+      <section id="sql">
+        <h2>SQL, Cerebro & Shield</h2>
+        <p>Use <code>cerebro</code> inside <code>shield ... as ok { } breach err { }</code> to safely handle database results. Programs with <code>assemble sql</code> load <code>.env</code> automatically at startup.</p>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>assemble http
+assemble sql
+
+portal GET "/users/:id"(id: int) {
+    shield cerebro db.query_one(
+        "SELECT id, name, score FROM users WHERE id = $1",
+        [id]
+    ) as user {
+        extract http.json(user)
+    } breach err {
+        extract http.error(404, "User not found")
+    }
+}</code></pre>
+        </div>
+      </section>
+
+      <section id="example">
+        <h2>Full Server Example</h2>
+        <p>Set <code>DATABASE_URL=postgres://user:password@localhost:5432/avngr</code> in your <code>.env</code> file and run:</p>
+        <div class="code-wrap">
+          <button class="copy-btn">Copy</button>
+          <pre><code>avngr run examples/server.avngr</code></pre>
+        </div>
+      </section>
+
+      <section id="troubleshooting">
+        <h2>Windows Troubleshooting</h2>
+        <div class="callout">
+          <strong><code>'cargo' is not recognized</code></strong> — Install Rust from
+          <a href="https://rustup.rs/" target="_blank" rel="noopener">rustup.rs</a>, then close and reopen your terminal.
+        </div>
+        <div class="callout">
+          <strong><code>error calling dlltool 'dlltool.exe'</code></strong> — Either switch to MSVC with Visual Studio Build Tools (<em>Desktop development with C++</em>) via <code>rustup default stable-x86_64-pc-windows-msvc</code>, or install MinGW binutils &amp; GCC via MSYS2 and add <code>C:\msys64\mingw64\bin</code> to your <code>PATH</code>.
+        </div>
+      </section>
+
+      <footer>
+        <span>AVNGR (Avengers++) &mdash; MIT License</span>
+        <span>
+          <a href="https://github.com/praveeneswaramoorthi/AVNGR" target="_blank" rel="noopener">GitHub</a> &middot;
+          <a href="https://crates.io/crates/avngr" target="_blank" rel="noopener">crates.io</a> &middot;
+          <a href="https://marketplace.visualstudio.com/items?itemName=AVNGR.avngr-vscode" target="_blank" rel="noopener">VS Code Marketplace</a>
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.nextElementSibling.innerText;
+        navigator.clipboard.writeText(code).then(() => {
+          btn.textContent = 'Copied!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = 'Copy';
+            btn.classList.remove('copied');
+          }, 1500);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
