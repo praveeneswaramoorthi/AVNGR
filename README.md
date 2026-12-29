@@ -45,16 +45,47 @@ example.avngr  ──►  lexer  ──►  parser  ──►  AST  ──►  c
 
 ## Quick start
 
-### 1. Build the compiler
+### 1. Install Rust (required on a new machine)
+
+If running `cargo` prints `'cargo' is not recognized as an internal or external command`, install
+Rust first from [https://rustup.rs/](https://rustup.rs/) (run `rustup-init.exe` on Windows and accept
+the defaults), then **close and reopen** your terminal.
+
+### 2. Install `avngr`
+
+**From crates.io (recommended):**
+
+```
+cargo install avngr
+```
+
+**Or from GitHub:**
+
+```
+cargo install --git https://github.com/praveeneswaramoorthi/AVNGR.git
+```
+
+**Or from a local clone:**
 
 ```
 cargo build --release
+# binary at target/release/avngr (target\release\avngr.exe on Windows)
+# or install globally:
+cargo install --path .
 ```
 
-The binary is `target/release/avngr` (`avngr.exe` on Windows). You can also run it directly with
-`cargo run -- <command>` or install it with `cargo install --path .`.
+**Prebuilt binaries & VS Code extension:** Download `avngr-windows-x86_64.zip`,
+`avngr-linux-x86_64.tar.gz`, `avngr-macos-arm64.tar.gz`, or `avngr-vscode.vsix` from the
+[GitHub Releases](https://github.com/praveeneswaramoorthi/AVNGR/releases) page. (Rust is still
+needed on the machine to run `avngr build` / `avngr run`.)
 
-### 2. Validate a program
+Verify the install:
+
+```
+avngr version
+```
+
+### 3. Validate a program
 
 ```
 avngr check examples/server.avngr
