@@ -4,6 +4,11 @@ version = "0.1.0"
 edition = "2021"
 description = "AVNGR - a tiny transpiled language that compiles to Rust (Tokio + Axum + sqlx + serde)"
 license = "MIT"
+repository = "https://github.com/praveeneswaramoorthi/AVNGR"
+homepage = "https://github.com/praveeneswaramoorthi/AVNGR"
+readme = "README.md"
+keywords = ["compiler", "transpiler", "language", "rust", "axum"]
+categories = ["compilers", "command-line-utilities", "web-programming"]
 
 [lib]
 name = "avngr"

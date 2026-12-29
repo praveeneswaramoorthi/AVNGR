@@ -5,6 +5,10 @@
   "version": "0.1.0",
   "publisher": "avngr",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/praveeneswaramoorthi/AVNGR.git"
+  },
   "engines": {
     "vscode": "^1.70.0"
   },
