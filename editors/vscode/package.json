@@ -2,7 +2,7 @@
   "name": "avngr-vscode",
   "displayName": "AVNGR",
   "description": "Syntax highlighting and language configuration for the AVNGR language.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "avngr",
   "license": "MIT",
   "repository": {

@@ -32,6 +32,8 @@ USAGE:
     avngr fmt <file.avngr>                   Format an .avngr file in place
     avngr watch <file.avngr> [--out <dir>] [--release]
         Poll file timestamps and rebuild/rerun on save (debug build by default)
+    avngr init <dir>                         Scaffold a new AVNGR project
+    avngr doctor                             Check required tools (cargo, rustc, C compiler)
     avngr help                               Show this help
     avngr version                            Show the compiler version
 
@@ -91,6 +93,8 @@ fn dispatch(args: &[String]) -> Result<i32, CliError> {
         Some("run") => cmd_build(&args[1..], true),
         Some("fmt") => cmd_fmt(&args[1..]),
         Some("watch") => cmd_watch(&args[1..]),
+        Some("init") => cmd_init(&args[1..]),
+        Some("doctor") => cmd_doctor(),
         Some(other) => Err(CliError::Message(format!(
             "unknown command `{other}`\n\n{HELP}"
         ))),
@@ -504,6 +508,109 @@ fn print_diagnostic(err: &CompileError) {
     eprintln!("{line_no} | {line_text}");
     let caret_pad = " ".repeat(span.col.saturating_sub(1));
     eprintln!("{pad} | {caret_pad}^");
+}
+
+fn cmd_init(args: &[String]) -> Result<i32, CliError> {
+    if args.len() != 1 {
+        return Err(CliError::Message(
+            "expected a directory name: `avngr init <dir>`".to_string(),
+        ));
+    }
+    let dir = Path::new(&args[0]);
+    if dir.exists()
+        && dir
+            .read_dir()
+            .map(|mut d| d.next().is_some())
+            .unwrap_or(false)
+    {
+        return Err(CliError::Message(format!(
+            "directory `{}` already exists and is not empty",
+            dir.display()
+        )));
+    }
+    fs::create_dir_all(dir)
+        .map_err(|err| CliError::Message(format!("failed to create `{}`: {err}", dir.display())))?;
+
+    let main_avngr = "\
+mission main() {
+    jarvis(\"Avengers, assemble!\")
+}
+";
+    let gitignore = "/avngr-build/\n.env\n";
+    let env_example = "DATABASE_URL=postgres://user:password@localhost:5432/avngr\n";
+
+    fs::write(dir.join("main.avngr"), main_avngr)
+        .map_err(|err| CliError::Message(format!("failed to write main.avngr: {err}")))?;
+    fs::write(dir.join(".gitignore"), gitignore)
+        .map_err(|err| CliError::Message(format!("failed to write .gitignore: {err}")))?;
+    fs::write(dir.join(".env.example"), env_example)
+        .map_err(|err| CliError::Message(format!("failed to write .env.example: {err}")))?;
+
+    println!("Created new AVNGR project in {}", dir.display());
+    println!("  cd {}", dir.display());
+    println!("  avngr run main.avngr");
+    Ok(0)
+}
+
+fn check_tool(program: &str, version_arg: &str) -> Option<String> {
+    let output = Command::new(program).arg(version_arg).output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let first = text.lines().next().unwrap_or("").trim();
+    if first.is_empty() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        Some(stderr.lines().next().unwrap_or("").trim().to_string())
+    } else {
+        Some(first.to_string())
+    }
+}
+
+fn cmd_doctor() -> Result<i32, CliError> {
+    let mut ok = true;
+    for (name, arg, required, hint) in [
+        (
+            "rustc",
+            "--version",
+            true,
+            "Install Rust from https://rustup.rs/",
+        ),
+        (
+            "cargo",
+            "--version",
+            true,
+            "Install Rust from https://rustup.rs/",
+        ),
+    ] {
+        match check_tool(name, arg) {
+            Some(ver) => println!("[ok]      {name}: {ver}"),
+            None => {
+                println!("[missing] {name}: not found ({hint})");
+                if required {
+                    ok = false;
+                }
+            }
+        }
+    }
+
+    let cc = check_tool("gcc", "--version")
+        .or_else(|| check_tool("clang", "--version"))
+        .or_else(|| check_tool("cl", "/?"));
+    match cc {
+        Some(ver) => println!("[ok]      C compiler (for assemble sql): {ver}"),
+        None => println!(
+            "[warn]    C compiler: not found (only needed for `assemble sql`; install Visual Studio Build Tools or MinGW GCC)"
+        ),
+    }
+
+    if ok {
+        println!("\nYour environment is ready for AVNGR.");
+        Ok(0)
+    } else {
+        println!("\nInstall the missing required tools above, then restart your terminal.");
+        Ok(1)
+    }
 }
 
 #[cfg(test)]
