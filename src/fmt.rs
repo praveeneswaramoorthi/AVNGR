@@ -47,9 +47,7 @@ pub fn format_source(source: &str) -> Result<String> {
         let join_snap = formatter.last_closed_block
             && matches!(token.text.as_str(), "snap" | "breach")
             && token.newlines_before < 2;
-        let join_comment = formatter.last_closed_block
-            && is_comment
-            && token.newlines_before == 0;
+        let join_comment = formatter.last_closed_block && is_comment && token.newlines_before == 0;
         let collapse_struct_newline = inside_struct && !is_comment;
 
         if token.text != "}" {
@@ -130,10 +128,8 @@ pub fn format_source(source: &str) -> Result<String> {
                         .unwrap_or(false);
                     let join_comment_next = next
                         .map(|next| {
-                            matches!(
-                                next.kind,
-                                FmtKind::LineComment | FmtKind::BlockComment
-                            ) && next.newlines_before == 0
+                            matches!(next.kind, FmtKind::LineComment | FmtKind::BlockComment)
+                                && next.newlines_before == 0
                         })
                         .unwrap_or(false);
                     if join_snap_next || join_comment_next {
@@ -144,11 +140,7 @@ pub fn format_source(source: &str) -> Result<String> {
                     }
                 } else {
                     let need_space = !formatter.at_line_start
-                        && formatter
-                            .prev
-                            .as_ref()
-                            .map(|prev| prev.text.as_str())
-                            != Some("{");
+                        && formatter.prev.as_ref().map(|prev| prev.text.as_str()) != Some("{");
                     formatter.begin_token(need_space);
                     formatter.out.push('}');
                     formatter.after_token(token, false);
@@ -314,10 +306,7 @@ impl Formatter {
         if prev.kind == FmtKind::Op {
             return true;
         }
-        if matches!(
-            prev.text.as_str(),
-            "(" | "[" | "{" | "," | ":" | ";" | "="
-        ) {
+        if matches!(prev.text.as_str(), "(" | "[" | "{" | "," | ":" | ";" | "=") {
             return true;
         }
         if prev.kind == FmtKind::Word
@@ -369,7 +358,8 @@ impl Formatter {
             if prev.kind == FmtKind::Word {
                 return VALUE_KEYWORDS_BEFORE_BRACKET.contains(&p);
             }
-            if matches!(p, ")" | "]" | "}") || matches!(prev.kind, FmtKind::Number | FmtKind::String)
+            if matches!(p, ")" | "]" | "}")
+                || matches!(prev.kind, FmtKind::Number | FmtKind::String)
             {
                 return false;
             }
@@ -405,10 +395,7 @@ impl Formatter {
         if prev.kind == FmtKind::Op {
             return true;
         }
-        matches!(
-            prev.kind,
-            FmtKind::Word | FmtKind::Number | FmtKind::String
-        )
+        matches!(prev.kind, FmtKind::Word | FmtKind::Number | FmtKind::String)
     }
 }
 
@@ -525,11 +512,7 @@ fn tokenize(source: &str) -> Result<Vec<FmtToken>> {
                 if matches!(chars.get(look), Some('+' | '-')) {
                     look += 1;
                 }
-                if chars
-                    .get(look)
-                    .map(|d| d.is_ascii_digit())
-                    .unwrap_or(false)
-                {
+                if chars.get(look).map(|d| d.is_ascii_digit()).unwrap_or(false) {
                     index = look + 1;
                     while index < chars.len() && chars[index].is_ascii_digit() {
                         index += 1;
@@ -548,9 +531,7 @@ fn tokenize(source: &str) -> Result<Vec<FmtToken>> {
         if c.is_alphabetic() || c == '_' {
             let start = index;
             index += 1;
-            while index < chars.len()
-                && (chars[index].is_alphanumeric() || chars[index] == '_')
-            {
+            while index < chars.len() && (chars[index].is_alphanumeric() || chars[index] == '_') {
                 index += 1;
             }
             let text: String = chars[start..index].iter().collect();

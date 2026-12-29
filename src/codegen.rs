@@ -68,14 +68,8 @@ struct Analysis {
 fn analyze(program: &Program, require_main: bool) -> Result<Analysis> {
     let mut analyzer = Analyzer {
         program,
-        has_http_import: program
-            .imports
-            .iter()
-            .any(|i| matches!(i, Import::Http(_))),
-        has_sql_import: program
-            .imports
-            .iter()
-            .any(|i| matches!(i, Import::Sql(_))),
+        has_http_import: program.imports.iter().any(|i| matches!(i, Import::Http(_))),
+        has_sql_import: program.imports.iter().any(|i| matches!(i, Import::Sql(_))),
         usage: Usage::default(),
         uses_map: false,
         typed_query_heroes: HashSet::new(),
@@ -346,7 +340,9 @@ impl<'a> Analyzer<'a> {
 
     fn check_stmt(&mut self, stmt: &Stmt) -> Result<()> {
         match stmt {
-            Stmt::Let { ty, value, span, .. } => {
+            Stmt::Let {
+                ty, value, span, ..
+            } => {
                 if let Some(ty) = ty {
                     self.check_type(ty, span)?;
                 }
@@ -407,9 +403,7 @@ impl<'a> Analyzer<'a> {
                     };
                     return Err(CompileError::new(
                         span.clone(),
-                        format!(
-                            "`{keyword}` can only be used inside a `patrol` or `endgame` loop"
-                        ),
+                        format!("`{keyword}` can only be used inside a `patrol` or `endgame` loop"),
                     ));
                 }
                 Ok(())
@@ -786,8 +780,9 @@ fn find_http_standalone(expr: &Expr) -> Option<(Span, &'static str)> {
         return Some((expr.span.clone(), method));
     }
     match &expr.kind {
-        ExprKind::MethodCall { receiver, args, .. } => find_http_standalone(receiver)
-            .or_else(|| args.iter().find_map(find_http_standalone)),
+        ExprKind::MethodCall { receiver, args, .. } => {
+            find_http_standalone(receiver).or_else(|| args.iter().find_map(find_http_standalone))
+        }
         ExprKind::ListLit(items) => items.iter().find_map(find_http_standalone),
         ExprKind::StructLit { fields, .. } => {
             fields.iter().find_map(|f| find_http_standalone(&f.value))
@@ -859,9 +854,7 @@ fn sanitize_path_for_fn(path: &str) -> String {
 
 /// Stable Rust type name for a portal's generated typed query struct.
 fn portal_query_struct_name(fn_name: &str) -> String {
-    let stem = fn_name
-        .strip_prefix("__avngr_portal_")
-        .unwrap_or(fn_name);
+    let stem = fn_name.strip_prefix("__avngr_portal_").unwrap_or(fn_name);
     let mut name = String::from("__AvngrQuery");
     let mut capitalize = true;
     for c in stem.chars() {
@@ -920,7 +913,10 @@ fn block_needs_await(
     async_fns: &HashSet<String>,
     async_methods: &HashSet<String>,
 ) -> bool {
-    block.stmts.iter().any(|s| stmt_needs_await(s, async_fns, async_methods))
+    block
+        .stmts
+        .iter()
+        .any(|s| stmt_needs_await(s, async_fns, async_methods))
 }
 
 fn stmt_needs_await(
@@ -930,7 +926,9 @@ fn stmt_needs_await(
 ) -> bool {
     match stmt {
         Stmt::Let { value, .. } => expr_needs_await(value, async_fns, async_methods),
-        Stmt::Print { args, .. } => args.iter().any(|a| expr_needs_await(a, async_fns, async_methods)),
+        Stmt::Print { args, .. } => args
+            .iter()
+            .any(|a| expr_needs_await(a, async_fns, async_methods)),
         Stmt::Return { value, .. } => value
             .as_ref()
             .map(|v| expr_needs_await(v, async_fns, async_methods))
@@ -945,7 +943,9 @@ fn stmt_needs_await(
                 || block_needs_await(then_block, async_fns, async_methods)
                 || match else_branch {
                     Some(ElseBranch::Block(b)) => block_needs_await(b, async_fns, async_methods),
-                    Some(ElseBranch::If(inner)) => stmt_needs_await(inner, async_fns, async_methods),
+                    Some(ElseBranch::If(inner)) => {
+                        stmt_needs_await(inner, async_fns, async_methods)
+                    }
                     None => false,
                 }
         }
@@ -981,14 +981,17 @@ fn expr_needs_await(
         ExprKind::Cerebro { .. } => true,
         ExprKind::Call { callee, args } => {
             async_fns.contains(callee)
-                || args.iter().any(|a| expr_needs_await(a, async_fns, async_methods))
+                || args
+                    .iter()
+                    .any(|a| expr_needs_await(a, async_fns, async_methods))
         }
         ExprKind::MethodCall {
             receiver,
             method,
             args,
         } => {
-            let is_builtin_http_or_sql = matches!(&receiver.kind, ExprKind::Ident(n) if n == "http" || n == "sql");
+            let is_builtin_http_or_sql =
+                matches!(&receiver.kind, ExprKind::Ident(n) if n == "http" || n == "sql");
             let call_awaits = if is_builtin_http_or_sql {
                 (matches!(&receiver.kind, ExprKind::Ident(n) if n == "http") && method == "listen")
                     || (matches!(&receiver.kind, ExprKind::Ident(n) if n == "sql")
@@ -998,9 +1001,13 @@ fn expr_needs_await(
             };
             call_awaits
                 || expr_needs_await(receiver, async_fns, async_methods)
-                || args.iter().any(|a| expr_needs_await(a, async_fns, async_methods))
+                || args
+                    .iter()
+                    .any(|a| expr_needs_await(a, async_fns, async_methods))
         }
-        ExprKind::ListLit(items) => items.iter().any(|i| expr_needs_await(i, async_fns, async_methods)),
+        ExprKind::ListLit(items) => items
+            .iter()
+            .any(|i| expr_needs_await(i, async_fns, async_methods)),
         ExprKind::StructLit { fields, .. } => fields
             .iter()
             .any(|f| expr_needs_await(&f.value, async_fns, async_methods)),
@@ -1122,7 +1129,9 @@ fn stmt_mutates_self(stmt: &Stmt, mutating: &HashSet<(String, String)>) -> bool 
 fn expr_mutates_self(expr: &Expr, mutating: &HashSet<(String, String)>) -> bool {
     match &expr.kind {
         ExprKind::Assign { target, value, .. } => {
-            root_ident(target).as_deref() == Some("self") || expr_mutates_self(target, mutating) || expr_mutates_self(value, mutating)
+            root_ident(target).as_deref() == Some("self")
+                || expr_mutates_self(target, mutating)
+                || expr_mutates_self(value, mutating)
         }
         ExprKind::MethodCall {
             receiver,
@@ -1147,11 +1156,12 @@ fn expr_mutates_self(expr: &Expr, mutating: &HashSet<(String, String)>) -> bool 
         }
         ExprKind::Call { args, .. } => args.iter().any(|a| expr_mutates_self(a, mutating)),
         ExprKind::ListLit(items) => items.iter().any(|i| expr_mutates_self(i, mutating)),
-        ExprKind::StructLit { fields, .. } => fields
-            .iter()
-            .any(|f| expr_mutates_self(&f.value, mutating)),
+        ExprKind::StructLit { fields, .. } => {
+            fields.iter().any(|f| expr_mutates_self(&f.value, mutating))
+        }
         ExprKind::Cerebro { query, params, .. } => {
-            expr_mutates_self(query, mutating) || params.iter().any(|p| expr_mutates_self(p, mutating))
+            expr_mutates_self(query, mutating)
+                || params.iter().any(|p| expr_mutates_self(p, mutating))
         }
         _ => false,
     }
@@ -1693,7 +1703,9 @@ impl<'a> Codegen<'a> {
             Type::String => "String".to_string(),
             Type::Json => "serde_json::Value".to_string(),
             Type::List(inner) => format!("Vec<{}>", self.type_str(inner)),
-            Type::Map(key, value) => format!("HashMap<{}, {}>", self.type_str(key), self.type_str(value)),
+            Type::Map(key, value) => {
+                format!("HashMap<{}, {}>", self.type_str(key), self.type_str(value))
+            }
             Type::Named(name) => rust_type_name(name),
             Type::Unit => "()".to_string(),
             Type::Pool => "sqlx::PgPool".to_string(),
@@ -1793,9 +1805,11 @@ impl<'a> Codegen<'a> {
         let portals = &self.program.portals;
         let alias_needed =
             !portals.is_empty() || usage.http_json || usage.http_status || usage.http_error;
-        let needs_path = portals
-            .iter()
-            .any(|p| parse_path_params(&p.path, &p.span).map(|v| !v.is_empty()).unwrap_or(false));
+        let needs_path = portals.iter().any(|p| {
+            parse_path_params(&p.path, &p.span)
+                .map(|v| !v.is_empty())
+                .unwrap_or(false)
+        });
         let needs_query = portals
             .iter()
             .any(|p| p.query_map || !p.query_params.is_empty());
@@ -1908,7 +1922,10 @@ impl<'a> Codegen<'a> {
         self.begin_item();
         self.mark_source(&hero.span);
         if self.analysis.typed_query_heroes.contains(&hero.name) {
-            self.line_at(0, "#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]");
+            self.line_at(
+                0,
+                "#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]",
+            );
         } else {
             self.line_at(0, "#[derive(Debug, Clone, Serialize, Deserialize)]");
         }
@@ -1916,11 +1933,7 @@ impl<'a> Codegen<'a> {
         for field in &hero.fields {
             self.line_at(
                 1,
-                &format!(
-                    "{}: {},",
-                    rust_ident(&field.name),
-                    self.type_str(&field.ty)
-                ),
+                &format!("{}: {},", rust_ident(&field.name), self.type_str(&field.ty)),
             );
         }
         self.line_at(0, "}");
@@ -1940,11 +1953,7 @@ impl<'a> Codegen<'a> {
     }
 
     fn gen_method(&mut self, hero: &Hero, method: &Mission) -> Result<()> {
-        self.reset_fn(
-            Some(hero.name.clone()),
-            method.ret.clone(),
-            &method.params,
-        );
+        self.reset_fn(Some(hero.name.clone()), method.ret.clone(), &method.params);
         let is_async = self.analysis.async_method_names.contains(&method.name);
         let mutated = mutated_variables(&method.body);
 
@@ -1982,7 +1991,10 @@ impl<'a> Codegen<'a> {
             if method.ret.is_unit() {
                 String::new()
             } else {
-                format!(" -> {}", self.return_type_str(&method.ret, Some(&hero.name)))
+                format!(
+                    " -> {}",
+                    self.return_type_str(&method.ret, Some(&hero.name))
+                )
             }
         );
         self.indent = 1;
@@ -2073,11 +2085,7 @@ impl<'a> Codegen<'a> {
             self.line_at(0, "#[derive(Debug, serde::Deserialize)]");
             self.line_at(0, &format!("struct {name} {{"));
             for param in &portal.query_params {
-                let field = format!(
-                    "{}: {},",
-                    rust_ident(&param.name),
-                    self.type_str(&param.ty)
-                );
+                let field = format!("{}: {},", rust_ident(&param.name), self.type_str(&param.ty));
                 self.line_at(1, &field);
             }
             self.line_at(0, "}");
@@ -2131,7 +2139,11 @@ impl<'a> Codegen<'a> {
                 .collect();
             if ordered.len() == 1 {
                 let param = ordered[0];
-                let mutable = if mutated.contains(&param.name) { "mut " } else { "" };
+                let mutable = if mutated.contains(&param.name) {
+                    "mut "
+                } else {
+                    ""
+                };
                 sig_params.push(format!(
                     "Path({}{}): Path<{}>",
                     mutable,
@@ -2144,7 +2156,11 @@ impl<'a> Codegen<'a> {
                     .map(|param| {
                         format!(
                             "{}{}",
-                            if mutated.contains(&param.name) { "mut " } else { "" },
+                            if mutated.contains(&param.name) {
+                                "mut "
+                            } else {
+                                ""
+                            },
                             rust_ident(&param.name)
                         )
                     })
@@ -2159,7 +2175,11 @@ impl<'a> Codegen<'a> {
             }
         }
         if portal.query_map {
-            let mutable = if mutated.contains("query") { "mut " } else { "" };
+            let mutable = if mutated.contains("query") {
+                "mut "
+            } else {
+                ""
+            };
             sig_params.push(format!(
                 "Query({}query): Query<HashMap<String, String>>",
                 mutable
@@ -2194,10 +2214,7 @@ impl<'a> Codegen<'a> {
         if portal.query_map {
             self.insert_var(
                 "query",
-                Some(Type::Map(
-                    Box::new(Type::String),
-                    Box::new(Type::String),
-                )),
+                Some(Type::Map(Box::new(Type::String), Box::new(Type::String))),
             );
         }
         for pool in &state_pools {
@@ -2205,7 +2222,11 @@ impl<'a> Codegen<'a> {
         }
 
         let fn_name = self.portal_fn_names[index].clone();
-        let single_line = format!("async fn {}({}) -> AvngrResponse {{", fn_name, sig_params.join(", "));
+        let single_line = format!(
+            "async fn {}({}) -> AvngrResponse {{",
+            fn_name,
+            sig_params.join(", ")
+        );
         if sig_params.is_empty() || single_line.len() <= 92 {
             self.line_at(0, &single_line);
         } else {
@@ -2225,7 +2246,11 @@ impl<'a> Codegen<'a> {
         }
         if query_struct_name.is_some() && !portal.query_params.is_empty() {
             for param in &portal.query_params {
-                let mutable = if mutated.contains(&param.name) { "mut " } else { "" };
+                let mutable = if mutated.contains(&param.name) {
+                    "mut "
+                } else {
+                    ""
+                };
                 self.line(&format!(
                     "let {}{} = __avngr_query.{};",
                     mutable,
@@ -2288,10 +2313,9 @@ impl<'a> Codegen<'a> {
                         // expression, so `{ident}` interpolation applies. Format
                         // strings with extra arguments keep Rust `println!` syntax.
                         match parse_interpolation(format) {
-                            Some((template, idents)) => format!(
-                                "\"{{}}\", {}",
-                                render_interpolation(&template, &idents)
-                            ),
+                            Some((template, idents)) => {
+                                format!("\"{{}}\", {}", render_interpolation(&template, &idents))
+                            }
                             None => escape_rust_string(format),
                         }
                     } else {
@@ -2299,12 +2323,16 @@ impl<'a> Codegen<'a> {
                         for arg in args {
                             rendered_args.push(self.gen_expr(arg, None)?);
                         }
-                        format!("{}, {}", escape_rust_string(format), rendered_args.join(", "))
+                        format!(
+                            "{}, {}",
+                            escape_rust_string(format),
+                            rendered_args.join(", ")
+                        )
                     }
                 } else {
-                    let arg = args
-                        .first()
-                        .ok_or_else(|| CompileError::new(stmt.span().clone(), "jarvis requires an argument"))?;
+                    let arg = args.first().ok_or_else(|| {
+                        CompileError::new(stmt.span().clone(), "jarvis requires an argument")
+                    })?;
                     format!("\"{{}}\", {}", self.gen_expr(arg, None)?)
                 };
                 self.line(&format!("println!({});", rendered));
@@ -2769,7 +2797,8 @@ impl<'a> Codegen<'a> {
 
     fn gen_expr(&mut self, expr: &Expr, expected: Option<&Type>) -> Result<String> {
         let inferred = self.infer_type(expr);
-        let wants_float = matches!(expected, Some(Type::Float)) && matches!(inferred, Some(Type::Int));
+        let wants_float =
+            matches!(expected, Some(Type::Float)) && matches!(inferred, Some(Type::Int));
         if wants_float {
             // Rust does not coerce integer literals in `f64` arithmetic
             // (`1.5 + 2` fails), so emit an explicit float literal instead.
@@ -3056,7 +3085,8 @@ impl<'a> Codegen<'a> {
         // Describe what was inferred before generating (gen_expr borrows self mutably).
         let float_mix = matches!(lt, Some(Type::Float)) && matches!(rt, Some(Type::Int))
             || matches!(lt, Some(Type::Int)) && matches!(rt, Some(Type::Float));
-        let force_float = float_mix || (matches!(expected, Some(Type::Float)) && op.is_arithmetic());
+        let force_float =
+            float_mix || (matches!(expected, Some(Type::Float)) && op.is_arithmetic());
         let left_expected_float = force_float && matches!(lt, Some(Type::Int));
         let right_expected_float = force_float && matches!(rt, Some(Type::Int));
 
@@ -3076,7 +3106,8 @@ impl<'a> Codegen<'a> {
             left_code = format!("({})", left_code);
         }
         if expr_precedence(right) < precedence
-            || (expr_precedence(right) == precedence && matches!(right.kind, ExprKind::Binary { .. }))
+            || (expr_precedence(right) == precedence
+                && matches!(right.kind, ExprKind::Binary { .. }))
         {
             right_code = format!("({})", right_code);
         }
@@ -3209,11 +3240,8 @@ impl<'a> Codegen<'a> {
                         ),
                     ));
                 }
-                let expected_params: Vec<&Param> = method_def
-                    .params
-                    .iter()
-                    .filter(|p| !p.is_self)
-                    .collect();
+                let expected_params: Vec<&Param> =
+                    method_def.params.iter().filter(|p| !p.is_self).collect();
                 self.check_arity(method, args, expected_params.len(), &expr.span)?;
                 let mut rendered = Vec::new();
                 for (arg, param) in args.iter().zip(expected_params.iter()) {
@@ -3243,10 +3271,7 @@ impl<'a> Codegen<'a> {
                     self.check_arity(method, args, 2, &expr.span)?;
                     let key = self.gen_expr(&args[0], Some(key_type))?;
                     let value = self.gen_expr(&args[1], Some(value_type))?;
-                    Ok(format!(
-                        "{}.insert({}, {})",
-                        receiver_code, key, value
-                    ))
+                    Ok(format!("{}.insert({}, {})", receiver_code, key, value))
                 }
                 "get" | "contains_key" | "remove" => {
                     self.check_arity(method, args, 1, &expr.span)?;
@@ -3376,8 +3401,7 @@ impl<'a> Codegen<'a> {
                         receiver_code, key
                     ))
                 }
-                "is_null" | "is_object" | "is_array" | "is_string" | "is_number"
-                | "is_boolean" => {
+                "is_null" | "is_object" | "is_array" | "is_string" | "is_number" | "is_boolean" => {
                     self.check_arity(method, args, 0, &expr.span)?;
                     Ok(format!("{}.{}()", receiver_code, method))
                 }
@@ -3408,11 +3432,8 @@ impl<'a> Codegen<'a> {
                         ),
                     ));
                 }
-                let expected_params: Vec<&Param> = method_def
-                    .params
-                    .iter()
-                    .filter(|p| !p.is_self)
-                    .collect();
+                let expected_params: Vec<&Param> =
+                    method_def.params.iter().filter(|p| !p.is_self).collect();
                 self.check_arity(method, args, expected_params.len(), &expr.span)?;
                 let mut rendered = Vec::new();
                 for (arg, param) in args.iter().zip(expected_params.iter()) {
@@ -3603,9 +3624,7 @@ impl<'a> Codegen<'a> {
 fn cerebro_value_type(op: CerebroOp, type_arg: Option<&Type>) -> Type {
     match op {
         CerebroOp::QueryOne => type_arg.cloned().unwrap_or(Type::Json),
-        CerebroOp::QueryAll => {
-            Type::List(Box::new(type_arg.cloned().unwrap_or(Type::Json)))
-        }
+        CerebroOp::QueryAll => Type::List(Box::new(type_arg.cloned().unwrap_or(Type::Json))),
         CerebroOp::Exec => Type::Int,
     }
 }
@@ -3768,8 +3787,8 @@ fn rust_ident(name: &str) -> String {
         "as", "async", "await", "break", "const", "continue", "dyn", "else", "enum", "extern",
         "false", "fn", "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut",
         "pub", "ref", "return", "static", "struct", "trait", "true", "type", "unsafe", "use",
-        "where", "while", "abstract", "become", "box", "do", "final", "macro", "override",
-        "priv", "typeof", "unsized", "virtual", "yield", "try", "union",
+        "where", "while", "abstract", "become", "box", "do", "final", "macro", "override", "priv",
+        "typeof", "unsized", "virtual", "yield", "try", "union",
     ];
     if RUST_KEYWORDS.contains(&name) {
         format!("r#{name}")
@@ -3816,19 +3835,20 @@ mod tests {
 
     #[test]
     fn generates_variables_assignment_and_print() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission main() {
                 stark name = "Avengers"
                 banner count = 0
                 count += 1
                 jarvis("hello {}, count = {}", name, count)
             }
-            "#,
-        );
+            "#);
 
         assert!(rust.contains("fn main() {"));
-        assert!(!rust.contains("#[tokio::main]"), "non-async main should stay plain");
+        assert!(
+            !rust.contains("#[tokio::main]"),
+            "non-async main should stay plain"
+        );
         assert!(rust.contains("let name = \"Avengers\".to_string();"));
         assert!(rust.contains("let mut count = 0;"));
         assert!(rust.contains("count += 1;"));
@@ -3856,8 +3876,7 @@ mod tests {
 
     #[test]
     fn generates_patrol_worth_snap_and_dsa_function() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission find_top_score(scores: list<int>) -> int {
                 banner best = 0
                 patrol score in scores {
@@ -3875,8 +3894,7 @@ mod tests {
             mission main() {
                 jarvis("{}", find_top_score([3, 9, 4]))
             }
-            "#,
-        );
+            "#);
 
         assert!(rust.contains("fn find_top_score(scores: Vec<i64>) -> i64 {"));
         assert!(rust.contains("    let mut best = 0;"));
@@ -3891,8 +3909,7 @@ mod tests {
 
     #[test]
     fn generates_while_loops() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission main() {
                 banner i = 0
                 endgame i < 3 {
@@ -3900,8 +3917,7 @@ mod tests {
                 }
                 jarvis("{}", i)
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains("let mut i = 0;"));
         assert!(rust.contains("while i < 3 {"));
         assert!(rust.contains("i += 1;"));
@@ -3976,8 +3992,7 @@ mod tests {
 
     #[test]
     fn generates_cerebro_query_all_and_exec() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             assemble http
             assemble sql
 
@@ -4001,22 +4016,24 @@ mod tests {
                 stark db = sql.connect("DATABASE_URL")
                 http.listen(9000)
             }
-            "#,
-        );
+            "#);
 
         // The GET /users portal does not use db locally, so it still needs state.
         assert!(rust.contains(".fetch_all(&db).await.map(|__rows| __rows.iter().map(__avngr_row_to_json).collect::<Vec<serde_json::Value>>())"));
-        assert!(rust.contains(".execute(&db).await.map(|__result| __result.rows_affected() as i64)"));
+        assert!(
+            rust.contains(".execute(&db).await.map(|__result| __result.rows_affected() as i64)")
+        );
         assert!(rust.contains("Ok(_) => {"));
-        assert!(rust.contains("fn __avngr_row_to_json(row: &sqlx::postgres::PgRow) -> serde_json::Value {"));
+        assert!(rust.contains(
+            "fn __avngr_row_to_json(row: &sqlx::postgres::PgRow) -> serde_json::Value {"
+        ));
         assert!(rust.contains("routing::{delete, get},"));
         assert!(rust.contains("Path(id): Path<i64>,"));
     }
 
     #[test]
     fn cerebro_can_use_a_pool_declared_locally_in_a_portal() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             assemble http
             assemble sql
 
@@ -4032,8 +4049,7 @@ mod tests {
             mission main() {
                 http.listen(8080)
             }
-            "#,
-        );
+            "#);
         assert!(!rust.contains("struct AppState"));
         assert!(rust.contains("async fn __avngr_portal_get_ping() -> AvngrResponse {"));
         assert!(rust.contains("let local_db = __avngr_sql_connect(\"LOCAL_DATABASE_URL\").await;"));
@@ -4065,8 +4081,7 @@ mod tests {
 
     #[test]
     fn coerces_float_arithmetic_and_comparisons() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission compute(x: int) -> float {
                 stark half: float = x / 2
                 banner ratio: float = 1.5
@@ -4082,8 +4097,7 @@ mod tests {
                 stark whole: float = 5
                 jarvis("{}", compute(5) + whole)
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains("let half: f64 = (x) as f64 / 2.0;"));
         assert!(rust.contains("let mut ratio: f64 = 1.5;"));
         assert!(rust.contains("ratio += (x) as f64;"));
@@ -4094,8 +4108,7 @@ mod tests {
 
     #[test]
     fn supports_lists_and_maps() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission main() {
                 banner scores: list<int> = list.new()
                 scores.push(10)
@@ -4112,8 +4125,7 @@ mod tests {
                 stark age = ages.get("tony").cloned().unwrap_or(0)
                 jarvis("{} {} {} {}", has, first, known, age)
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains("use std::collections::HashMap;"));
         assert!(rust.contains("let mut scores: Vec<i64> = Vec::new();"));
         assert!(rust.contains("scores.push(10);"));
@@ -4130,8 +4142,7 @@ mod tests {
 
     #[test]
     fn clones_non_copy_fields_and_indexes_when_read() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             hero Profile {
                 name: string
                 tags: list<string>
@@ -4163,14 +4174,13 @@ mod tests {
                 stark lvl = p.level
                 jarvis("{} {} {}", first, lvl, label)
             }
-            "#,
-        );
+            "#);
 
         // `label` only reads self, so it takes `&self` and clones the String field.
         assert!(rust.contains("fn label(&self) -> String {"));
-        assert!(rust.contains(
-            "return format!(\"{}{}\", \"Player: \".to_string(), self.name.clone());"
-        ));
+        assert!(
+            rust.contains("return format!(\"{}{}\", \"Player: \".to_string(), self.name.clone());")
+        );
         // `add_tag` mutates self.tags, so it takes `&mut self` and pushes through a place.
         assert!(rust.contains("fn add_tag(&mut self, tag: String) {"));
         assert!(rust.contains("self.tags.push(tag);"));
@@ -4183,9 +4193,7 @@ mod tests {
         assert!(rust.contains(
             "let mut p = Profile { name: \"Tony\".to_string(), tags: vec![\"hero\".to_string()], level: 1 };"
         ));
-        assert!(rust.contains(
-            "let mut names = vec![\"a\".to_string(), \"b\".to_string()];"
-        ));
+        assert!(rust.contains("let mut names = vec![\"a\".to_string(), \"b\".to_string()];"));
         assert!(rust.contains("let first = names[0].clone();"));
         assert!(rust.contains("names[0] = \"z\".to_string();"));
         // Method call on an indexed element autoborrows the place; no clone.
@@ -4198,8 +4206,7 @@ mod tests {
 
     #[test]
     fn supports_map_indexing_and_iteration_destructuring() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission main() {
                 banner ages: map<string, int> = map.new()
                 ages.insert("tony", 48)
@@ -4214,8 +4221,7 @@ mod tests {
                 }
                 jarvis("{} {}", age, total)
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains("let age = ages[&(key)];"));
         assert!(rust.contains("ages[\"tony\"] = 49;"));
         assert!(rust.contains("ages[&(key)] += 1;"));
@@ -4225,8 +4231,7 @@ mod tests {
 
     #[test]
     fn typed_cerebro_queries_derive_from_row_only_when_referenced() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             assemble http
             assemble sql
 
@@ -4253,9 +4258,10 @@ mod tests {
                 stark db = sql.connect("DATABASE_URL")
                 http.listen(8080)
             }
-            "#,
-        );
-        assert!(rust.contains("#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]\nstruct Hero {"));
+            "#);
+        assert!(rust.contains(
+            "#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]\nstruct Hero {"
+        ));
         assert!(rust.contains("#[derive(Debug, Clone, Serialize, Deserialize)]\nstruct Unused {"));
         assert!(rust.contains(
             "sqlx::query_as::<_, Hero>(\"SELECT id, name FROM heroes WHERE id = $1\").bind(id).fetch_one(&db).await"
@@ -4284,8 +4290,7 @@ mod tests {
 
     #[test]
     fn converts_values_in_json_typed_slots() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission echo(value: json) -> json {
                 extract value
             }
@@ -4300,8 +4305,7 @@ mod tests {
                 stark list = echo([1, 2, 3])
                 jarvis("{} {} {}", text, number, list)
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains(
             "let text: serde_json::Value = serde_json::to_value(\"hello\".to_string()).unwrap_or(serde_json::Value::Null);"
         ));
@@ -4318,8 +4322,7 @@ mod tests {
 
     #[test]
     fn supports_json_field_access() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission main() {
                 stark body: json = null
                 stark name = body["name"].as_str()
@@ -4327,8 +4330,7 @@ mod tests {
                 stark ok = body.get("ok").as_bool()
                 jarvis("{} {} {}", name, score, ok)
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains("let body: serde_json::Value = serde_json::Value::Null;"));
         assert!(rust.contains("let name = body[\"name\"].as_str().unwrap_or(\"\").to_string();"));
         assert!(rust.contains("let score = body[\"score\"].as_i64().unwrap_or(0);"));
@@ -4337,8 +4339,7 @@ mod tests {
 
     #[test]
     fn async_functions_propagate_await_to_callers() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             assemble http
             assemble sql
 
@@ -4356,8 +4357,7 @@ mod tests {
                 jarvis("deleted {}", count)
                 http.listen(8080)
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains("async fn load() -> i64 {"));
         assert!(rust.contains("let count = load().await;"));
     }
@@ -4367,7 +4367,8 @@ mod tests {
         let err = gen_err("mission helper() { jarvis(\"hi\") }\n");
         assert!(err.message.contains("no `mission main()` found"));
         // `check` does not require a main.
-        let program = crate::parse_source("mission helper() { jarvis(\"hi\") }\n", "test.avngr").unwrap();
+        let program =
+            crate::parse_source("mission helper() { jarvis(\"hi\") }\n", "test.avngr").unwrap();
         assert!(validate(&program, false).is_ok());
     }
 
@@ -4518,8 +4519,7 @@ mod tests {
 
     #[test]
     fn generates_break_and_continue_in_loops() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission main() {
                 banner total = 0
                 patrol score in [1, 2, 3, 4] {
@@ -4539,8 +4539,7 @@ mod tests {
                 }
                 jarvis("{}", total)
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains("if score == 2 {\n            continue;\n        }"));
         assert!(rust.contains("if score == 4 {\n            break;\n        }"));
         assert!(rust.contains("if total == 5 {\n            break;\n        }"));
@@ -4558,8 +4557,7 @@ mod tests {
         assert_eq!(err.span.unwrap().line, 2);
 
         // Nested inside an `if` that is itself inside a loop is allowed.
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission main() {
                 endgame false {
                     worth true {
@@ -4568,16 +4566,14 @@ mod tests {
                     break
                 }
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains("continue;"));
         assert!(rust.contains("break;"));
     }
 
     #[test]
     fn interpolates_identifiers_in_string_literals() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission main() {
                 stark name = "Tony"
                 banner score = 42
@@ -4587,11 +4583,8 @@ mod tests {
                 jarvis("{name} scored {score}")
                 jarvis("plain {}", name)
             }
-            "#,
-        );
-        assert!(rust.contains(
-            "let greeting = format!(\"Hello, {}! Score: {}\", name, score);"
-        ));
+            "#);
+        assert!(rust.contains("let greeting = format!(\"Hello, {}! Score: {}\", name, score);"));
         assert!(rust.contains("let escaped = format!(\"{{literal}} {}\", name);"));
         assert!(rust.contains("println!(\"{}\", format!(\"greeting = {}\", greeting));"));
         assert!(rust.contains("println!(\"{}\", format!(\"{} scored {}\", name, score));"));
@@ -4617,14 +4610,16 @@ mod tests {
         );
         assert_eq!(
             parse_interpolation("brace { and } stay {name}"),
-            Some(("brace {{ and }} stay {}".to_string(), vec!["name".to_string()]))
+            Some((
+                "brace {{ and }} stay {}".to_string(),
+                vec!["name".to_string()]
+            ))
         );
     }
 
     #[test]
     fn interpolation_works_in_string_helpers_and_json_keys() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             mission main() {
                 stark key = "name"
                 stark parts = ["a", "b"]
@@ -4634,21 +4629,17 @@ mod tests {
                 stark has = "hello".starts_with("{key}")
                 jarvis("{} {} {}", joined, value, has)
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains("let joined = parts.join((format!(\"{}-\", key)).as_str());"));
         assert!(rust.contains(
             "let value = body.get(&(format!(\"{}\", key))).cloned().unwrap_or(serde_json::Value::Null).as_str()"
         ));
-        assert!(rust.contains(
-            "\"hello\".to_string().starts_with((format!(\"{}\", key)).as_str())"
-        ));
+        assert!(rust.contains("\"hello\".to_string().starts_with((format!(\"{}\", key)).as_str())"));
     }
 
     #[test]
     fn interpolation_skips_format_sql_and_configuration_literals() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             assemble http
             assemble sql
 
@@ -4666,8 +4657,7 @@ mod tests {
                 jarvis("raw format {name} {}", name)
                 http.listen(8080)
             }
-            "#,
-        );
+            "#);
         assert!(rust.contains("sqlx::query(\"SELECT '{raw}' FROM users WHERE id = $1\")"));
         assert!(rust.contains("__avngr_sql_connect(\"DB_{name}\").await"));
         assert!(rust.contains("println!(\"raw format {name} {}\", name);"));
@@ -4678,8 +4668,7 @@ mod tests {
 
     #[test]
     fn generates_typed_and_map_query_extractors() {
-        let rust = gen(
-            r#"
+        let rust = gen(r#"
             assemble http
             assemble sql
 
@@ -4705,8 +4694,7 @@ mod tests {
                 stark db = sql.connect("DATABASE_URL")
                 http.listen(8080)
             }
-            "#,
-        );
+            "#);
 
         assert!(rust.contains("use axum::{"));
         assert!(rust.contains("extract::{Path, Query, State},"));
@@ -4718,16 +4706,18 @@ mod tests {
         assert!(rust.contains("Query(__avngr_query): Query<__AvngrQueryGetUsersId>,"));
         assert!(rust.contains("let verbose = __avngr_query.verbose;"));
 
-        assert!(rust.contains(
-            "struct __AvngrQueryPostUsersId {\n    dry_run: bool,\n    limit: i64,\n}"
-        ));
+        assert!(rust
+            .contains("struct __AvngrQueryPostUsersId {\n    dry_run: bool,\n    limit: i64,\n}"));
         let post_sig = rust
             .split("async fn __avngr_portal_post_users_id(")
             .nth(1)
             .expect("post handler should be generated");
         let query_pos = post_sig.find("Query(__avngr_query)").unwrap();
         let json_pos = post_sig.find("Json(payload)").unwrap();
-        assert!(query_pos < json_pos, "Query must come before the JSON body extractor");
+        assert!(
+            query_pos < json_pos,
+            "Query must come before the JSON body extractor"
+        );
         assert!(rust.contains("let dry_run = __avngr_query.dry_run;"));
         assert!(rust.contains("let limit = __avngr_query.limit;"));
 
@@ -4739,8 +4729,7 @@ mod tests {
 
     #[test]
     fn cors_and_dotenv_are_conditional() {
-        let with_features = gen(
-            r#"
+        let with_features = gen(r#"
             assemble http
             assemble sql
 
@@ -4753,8 +4742,7 @@ mod tests {
                 stark db = sql.connect("DATABASE_URL")
                 http.listen(8080)
             }
-            "#,
-        );
+            "#);
         assert!(with_features.contains(
             "async fn main() {\n    dotenvy::dotenv().ok();\n    let db = __avngr_sql_connect(\"DATABASE_URL\").await;"
         ));
@@ -4762,8 +4750,7 @@ mod tests {
         assert!(with_features.contains(".layer(tower_http::cors::CorsLayer::permissive())"));
         assert!(!with_features.contains("http.cors();"));
 
-        let plain = gen(
-            r#"
+        let plain = gen(r#"
             assemble http
 
             portal GET "/ping" {
@@ -4773,21 +4760,18 @@ mod tests {
             mission main() {
                 http.listen(8080)
             }
-            "#,
-        );
+            "#);
         assert!(!plain.contains("dotenvy::"));
         assert!(!plain.contains("CorsLayer"));
         assert!(!plain.contains(".layer("));
 
-        let sql_project = gen(
-            r#"
+        let sql_project = gen(r#"
             assemble sql
 
             mission main() {
                 stark db = sql.connect("DATABASE_URL")
             }
-            "#,
-        );
+            "#);
         assert!(sql_project.contains("dotenvy::dotenv().ok();"));
         assert!(!sql_project.contains("CorsLayer"));
     }
@@ -4864,7 +4848,9 @@ mod tests {
             }
             "#,
         );
-        assert!(err.message.contains("http.cors can only be used as a standalone statement"));
+        assert!(err
+            .message
+            .contains("http.cors can only be used as a standalone statement"));
     }
 
     #[test]

@@ -332,7 +332,10 @@ impl Lexer {
         } else {
             match text.parse::<i64>() {
                 Ok(value) => Ok(Token::new(TokenKind::Int(value), span)),
-                Err(_) => self.error(span, format!("integer literal `{text}` is out of range for `int` (i64)")),
+                Err(_) => self.error(
+                    span,
+                    format!("integer literal `{text}` is out of range for `int` (i64)"),
+                ),
             }
         }
     }
@@ -347,7 +350,10 @@ impl Lexer {
             match c {
                 '"' => break,
                 '\n' => {
-                    return self.error(span, "unterminated string literal (strings cannot span lines)");
+                    return self.error(
+                        span,
+                        "unterminated string literal (strings cannot span lines)",
+                    );
                 }
                 '\\' => {
                     let escape_span = Span::new(self.file.clone(), self.line, self.col);

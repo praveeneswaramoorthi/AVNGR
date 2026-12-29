@@ -56,8 +56,7 @@ impl SourceMap {
                     *existing = mapping;
                 } else {
                     self.mappings.push(mapping);
-                    self.mappings
-                        .sort_by_key(|entry| entry.generated_line);
+                    self.mappings.sort_by_key(|entry| entry.generated_line);
                 }
                 return;
             }
@@ -170,11 +169,7 @@ pub fn parse_rustc_diagnostics(cargo_stdout: &str) -> Vec<RustcDiagnostic> {
 
 /// Rewrite references to `generated_file` (for example `src/main.rs`) in a
 /// diagnostic using `map`.
-pub fn rewrite_generated_locations(
-    text: &str,
-    generated_file: &str,
-    map: &SourceMap,
-) -> String {
+pub fn rewrite_generated_locations(text: &str, generated_file: &str, map: &SourceMap) -> String {
     if generated_file.is_empty() || map.is_empty() {
         return text.to_string();
     }
@@ -317,10 +312,7 @@ impl JsonParser {
     }
 
     fn skip_ws(&mut self) {
-        while matches!(
-            self.chars.get(self.pos),
-            Some(' ' | '\t' | '\r' | '\n')
-        ) {
+        while matches!(self.chars.get(self.pos), Some(' ' | '\t' | '\r' | '\n')) {
             self.pos += 1;
         }
     }
@@ -538,10 +530,7 @@ fn main() {
     fn leaves_unmapped_locations_untouched() {
         let map = SourceMap::new();
         let text = "error: x\n --> src/main.rs:2:1";
-        assert_eq!(
-            rewrite_generated_locations(text, "src/main.rs", &map),
-            text
-        );
+        assert_eq!(rewrite_generated_locations(text, "src/main.rs", &map), text);
     }
 
     #[test]
@@ -555,6 +544,10 @@ not json
         assert_eq!(diagnostics.len(), 1);
         assert_eq!(diagnostics[0].level, "warning");
         assert_eq!(diagnostics[0].message, "unused \"x\"");
-        assert!(diagnostics[0].rendered.as_ref().unwrap().contains("warning: hi"));
+        assert!(diagnostics[0]
+            .rendered
+            .as_ref()
+            .unwrap()
+            .contains("warning: hi"));
     }
 }

@@ -240,10 +240,7 @@ pub enum Stmt {
         span: Span,
     },
     /// `extract expr`
-    Return {
-        value: Option<Expr>,
-        span: Span,
-    },
+    Return { value: Option<Expr>, span: Span },
     /// `worth cond { } snap { }` / `snap worth cond { }`
     If {
         cond: Expr,
@@ -263,19 +260,11 @@ pub enum Stmt {
         span: Span,
     },
     /// `endgame cond { }`
-    While {
-        cond: Expr,
-        body: Block,
-        span: Span,
-    },
+    While { cond: Expr, body: Block, span: Span },
     /// `break` — exit the innermost enclosing loop.
-    Break {
-        span: Span,
-    },
+    Break { span: Span },
     /// `continue` — skip to the next iteration of the innermost enclosing loop.
-    Continue {
-        span: Span,
-    },
+    Continue { span: Span },
     /// `shield expr as ok { } breach err { }`
     Shield {
         expr: Expr,
@@ -286,10 +275,7 @@ pub enum Stmt {
         span: Span,
     },
     /// Any expression used as a statement (usually a call or assignment).
-    Expr {
-        expr: Expr,
-        span: Span,
-    },
+    Expr { expr: Expr, span: Span },
 }
 
 impl Stmt {

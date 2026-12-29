@@ -104,7 +104,11 @@ struct ParsedArgs {
     release: bool,
 }
 
-fn parse_args(args: &[String], allow_out: bool, allow_release: bool) -> Result<ParsedArgs, CliError> {
+fn parse_args(
+    args: &[String],
+    allow_out: bool,
+    allow_release: bool,
+) -> Result<ParsedArgs, CliError> {
     let mut file: Option<String> = None;
     let mut out_dir: Option<PathBuf> = None;
     let mut release = false;
@@ -210,8 +214,9 @@ fn build_project(
         .unwrap_or_else(|| PathBuf::from("avngr-build").join(&package));
     let src_dir = out_dir.join("src");
 
-    fs::create_dir_all(&src_dir)
-        .map_err(|err| CliError::Message(format!("cannot create `{}`: {err}", src_dir.display())))?;
+    fs::create_dir_all(&src_dir).map_err(|err| {
+        CliError::Message(format!("cannot create `{}`: {err}", src_dir.display()))
+    })?;
     let main_rs_path = src_dir.join("main.rs");
     let cargo_toml_path = out_dir.join("Cargo.toml");
     fs::write(&main_rs_path, &main_rs).map_err(|err| {
@@ -260,11 +265,8 @@ fn build_project(
     let rewritten = sourcemap::rewrite_rustc_output(&cargo_stdout, "src/main.rs", &source_map);
     for diagnostic in rewritten {
         // On Windows rustc may spell the generated path with backslashes.
-        let diagnostic = sourcemap::rewrite_generated_locations(
-            &diagnostic,
-            "src\\main.rs",
-            &source_map,
-        );
+        let diagnostic =
+            sourcemap::rewrite_generated_locations(&diagnostic, "src\\main.rs", &source_map);
         eprintln!("{}", diagnostic.trim_end());
     }
     if !cargo_stderr.is_empty() {
@@ -325,30 +327,20 @@ fn watch_source_paths(file: &str) -> Vec<PathBuf> {
 fn file_snapshot(paths: &[PathBuf]) -> Vec<FileStamp> {
     paths
         .iter()
-        .map(|path| {
-            match fs::metadata(path) {
-                Ok(metadata) => (
-                    path.clone(),
-                    metadata.modified().ok(),
-                    metadata.len(),
-                ),
-                Err(_) => (path.clone(), None, 0),
-            }
+        .map(|path| match fs::metadata(path) {
+            Ok(metadata) => (path.clone(), metadata.modified().ok(), metadata.len()),
+            Err(_) => (path.clone(), None, 0),
         })
         .collect()
 }
 
 fn spawn_binary(binary: &Path) -> Result<Child, CliError> {
-    Command::new(binary).spawn().map_err(|err| {
-        CliError::Message(format!("failed to run `{}`: {err}", binary.display()))
-    })
+    Command::new(binary)
+        .spawn()
+        .map_err(|err| CliError::Message(format!("failed to run `{}`: {err}", binary.display())))
 }
 
-fn start_watch_build(
-    file: &str,
-    out_dir: Option<&Path>,
-    release: bool,
-) -> Option<Child> {
+fn start_watch_build(file: &str, out_dir: Option<&Path>, release: bool) -> Option<Child> {
     match build_project(file, out_dir, true, release) {
         Ok(result) => match spawn_binary(&result.binary) {
             Ok(child) => {
@@ -430,10 +422,18 @@ fn package_name(file: &str) -> String {
     if name.is_empty() {
         return "avngr_app".to_string();
     }
-    if name.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(false) {
+    if name
+        .chars()
+        .next()
+        .map(|c| c.is_ascii_digit())
+        .unwrap_or(false)
+    {
         return format!("avngr_{name}");
     }
-    if matches!(name.as_str(), "test" | "build" | "core" | "std" | "alloc" | "proc-macro") {
+    if matches!(
+        name.as_str(),
+        "test" | "build" | "core" | "std" | "alloc" | "proc-macro"
+    ) {
         return format!("avngr_{name}");
     }
     name
@@ -477,9 +477,8 @@ fn cargo_toml(package: &str, main_rs: &str) -> String {
         dependencies.push_str("dotenvy = \"0.15\"\n");
     }
 
-    let mut out = format!(
-        "[package]\nname = \"{package}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
-    );
+    let mut out =
+        format!("[package]\nname = \"{package}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n");
     if !dependencies.is_empty() {
         out.push_str("\n[dependencies]\n");
         out.push_str(&dependencies);

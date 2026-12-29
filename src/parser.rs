@@ -241,9 +241,9 @@ impl Parser {
                     self.eat(&TokenKind::Semicolon);
                 }
                 _ => {
-                    return Err(self.expected_error(
-                        "a field (`name: type`) or `mission` inside hero",
-                    ));
+                    return Err(
+                        self.expected_error("a field (`name: type`) or `mission` inside hero")
+                    );
                 }
             }
         }
@@ -278,13 +278,12 @@ impl Parser {
 
     fn parse_portal(&mut self) -> Result<Portal> {
         let kw = self.expect(&TokenKind::Portal, "`portal`")?;
-        let (method_name, method_span) = self.expect_ident("HTTP method (GET, POST, PUT, or DELETE)")?;
+        let (method_name, method_span) =
+            self.expect_ident("HTTP method (GET, POST, PUT, or DELETE)")?;
         let method = HttpMethod::from_ident(&method_name).ok_or_else(|| {
             CompileError::new(
                 method_span,
-                format!(
-                    "unknown HTTP method `{method_name}`; expected GET, POST, PUT, or DELETE"
-                ),
+                format!("unknown HTTP method `{method_name}`; expected GET, POST, PUT, or DELETE"),
             )
         })?;
         let path_token = match self.peek_kind().clone() {
@@ -639,10 +638,7 @@ impl Parser {
 
     fn parse_return(&mut self) -> Result<Stmt> {
         let kw = self.expect(&TokenKind::Extract, "`extract`")?;
-        if self.check(&TokenKind::RBrace)
-            || self.check(&TokenKind::Semicolon)
-            || self.at_eof()
-        {
+        if self.check(&TokenKind::RBrace) || self.check(&TokenKind::Semicolon) || self.at_eof() {
             Ok(Stmt::Return {
                 value: None,
                 span: kw.span,
@@ -693,7 +689,10 @@ impl Parser {
                     "`_` is not a valid loop variable name",
                 ));
             }
-            self.expect(&TokenKind::Comma, "`,` between map key and value loop variables")?;
+            self.expect(
+                &TokenKind::Comma,
+                "`,` between map key and value loop variables",
+            )?;
             let (value, value_span) = self.expect_ident("map value variable name")?;
             if value == "_" {
                 return Err(CompileError::new(
@@ -1023,10 +1022,7 @@ impl Parser {
             let mut qualified = name.clone();
             let mut look = self.pos;
             loop {
-                if !matches!(
-                    self.tokens.get(look).map(|t| &t.kind),
-                    Some(TokenKind::Dot)
-                ) {
+                if !matches!(self.tokens.get(look).map(|t| &t.kind), Some(TokenKind::Dot)) {
                     break;
                 }
                 let Some(Token {
@@ -1102,7 +1098,8 @@ impl Parser {
         let kw = self.expect(&TokenKind::Cerebro, "`cerebro`")?;
         let (pool, _) = self.expect_ident("database pool name after `cerebro`")?;
         self.expect(&TokenKind::Dot, "`.` after database pool name")?;
-        let (op_name, op_span) = self.expect_ident("cerebro operation (query_one, query_all, or exec)")?;
+        let (op_name, op_span) =
+            self.expect_ident("cerebro operation (query_one, query_all, or exec)")?;
         let op = match op_name.as_str() {
             "query_one" => CerebroOp::QueryOne,
             "query_all" => CerebroOp::QueryAll,
@@ -1290,7 +1287,12 @@ mod tests {
             Stmt::Expr {
                 expr:
                     Expr {
-                        kind: ExprKind::Assign { target, op: AssignOp::AddAssign, value },
+                        kind:
+                            ExprKind::Assign {
+                                target,
+                                op: AssignOp::AddAssign,
+                                value,
+                            },
                         ..
                     },
                 ..
@@ -1348,7 +1350,10 @@ mod tests {
         let hero = &program.heroes[0];
         assert_eq!(hero.name, "User");
         assert_eq!(
-            hero.fields.iter().map(|f| (f.name.as_str(), &f.ty)).collect::<Vec<_>>(),
+            hero.fields
+                .iter()
+                .map(|f| (f.name.as_str(), &f.ty))
+                .collect::<Vec<_>>(),
             vec![
                 ("id", &Type::Int),
                 ("name", &Type::String),
@@ -1368,10 +1373,11 @@ mod tests {
         let new_body = &hero.methods[0].body.stmts;
         match &new_body[0] {
             Stmt::Return {
-                value: Some(Expr {
-                    kind: ExprKind::StructLit { name, fields },
-                    ..
-                }),
+                value:
+                    Some(Expr {
+                        kind: ExprKind::StructLit { name, fields },
+                        ..
+                    }),
                 ..
             } => {
                 assert_eq!(name, "User");
@@ -1405,7 +1411,9 @@ mod tests {
         );
         let stmts = &program.missions[0].body.stmts;
         match &stmts[1] {
-            Stmt::For { var, iter, body, .. } => {
+            Stmt::For {
+                var, iter, body, ..
+            } => {
                 assert_eq!(var, "score");
                 assert!(matches!(&iter.kind, ExprKind::Ident(n) if n == "scores"));
                 match &body.stmts[0] {
@@ -1424,10 +1432,7 @@ mod tests {
             other => panic!("expected for loop, got {other:?}"),
         }
         assert!(matches!(&stmts[2], Stmt::While { .. }));
-        assert!(matches!(
-            &stmts[3],
-            Stmt::Return { value: Some(_), .. }
-        ));
+        assert!(matches!(&stmts[3], Stmt::Return { value: Some(_), .. }));
     }
 
     #[test]
@@ -1579,14 +1584,23 @@ mod tests {
             Stmt::Return {
                 value:
                     Some(Expr {
-                        kind: ExprKind::Binary { op: BinaryOp::Sub, left, right },
+                        kind:
+                            ExprKind::Binary {
+                                op: BinaryOp::Sub,
+                                left,
+                                right,
+                            },
                         ..
                     }),
                 ..
             } => {
                 assert!(matches!(&right.kind, ExprKind::Int(4)));
                 match &left.kind {
-                    ExprKind::Binary { op: BinaryOp::Add, right, .. } => {
+                    ExprKind::Binary {
+                        op: BinaryOp::Add,
+                        right,
+                        ..
+                    } => {
                         assert!(matches!(
                             &right.kind,
                             ExprKind::Binary {
@@ -1604,9 +1618,7 @@ mod tests {
 
     #[test]
     fn reports_missing_brace_with_line_and_column() {
-        let err = parse_err(
-            "mission main() {\n    stark x = 1\n    worth x > 0\n}\n",
-        );
+        let err = parse_err("mission main() {\n    stark x = 1\n    worth x > 0\n}\n");
         assert!(
             err.message.contains("expected `{`"),
             "unexpected message: {}",

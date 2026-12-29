@@ -50,7 +50,8 @@ pub fn load_file(path: &Path, display: &str) -> Result<LoadedProgram> {
     let mut mission_spans: HashMap<String, Span> = HashMap::new();
 
     for unit in &loader.units {
-        let mut parsed = parser::parse_program(unit.tokens.clone(), &unit.display, hero_names.clone())?;
+        let mut parsed =
+            parser::parse_program(unit.tokens.clone(), &unit.display, hero_names.clone())?;
 
         let own_heroes: HashMap<String, String> = parsed
             .heroes
@@ -60,7 +61,12 @@ pub fn load_file(path: &Path, display: &str) -> Result<LoadedProgram> {
         let own_missions: HashMap<String, String> = parsed
             .missions
             .iter()
-            .map(|mission| (mission.name.clone(), qualify(&unit.namespace, &mission.name)))
+            .map(|mission| {
+                (
+                    mission.name.clone(),
+                    qualify(&unit.namespace, &mission.name),
+                )
+            })
             .collect();
         let mut aliases: HashMap<String, String> = HashMap::new();
         for import in &parsed.imports {
@@ -395,10 +401,14 @@ struct Loader {
 }
 
 impl Loader {
-    fn load_recursive(&mut self, fs_path: &Path, display: &str, namespace: Vec<String>) -> Result<()> {
-        let canonical = fs::canonicalize(fs_path).map_err(|err| {
-            CompileError::plain(format!("cannot read `{display}`: {err}"))
-        })?;
+    fn load_recursive(
+        &mut self,
+        fs_path: &Path,
+        display: &str,
+        namespace: Vec<String>,
+    ) -> Result<()> {
+        let canonical = fs::canonicalize(fs_path)
+            .map_err(|err| CompileError::plain(format!("cannot read `{display}`: {err}")))?;
         // Already loaded under this namespace, or a cycle in the active stack.
         if self.active.contains(&canonical) {
             return Ok(());
@@ -626,15 +636,22 @@ mod tests {
         let display = a.to_string_lossy().into_owned();
 
         let err = load_file(&a, &display).err().unwrap();
-        assert!(err.message.contains("duplicate mission `twice`"), "{}", err.message);
+        assert!(
+            err.message.contains("duplicate mission `twice`"),
+            "{}",
+            err.message
+        );
         assert!(err.message.contains("first defined at"));
     }
 
     #[test]
     fn missing_root_file_is_reported_plainly() {
-        let err = load_file(Path::new("definitely_missing_avngr_file.avngr"), "definitely_missing_avngr_file.avngr")
-            .err()
-            .unwrap();
+        let err = load_file(
+            Path::new("definitely_missing_avngr_file.avngr"),
+            "definitely_missing_avngr_file.avngr",
+        )
+        .err()
+        .unwrap();
         assert!(err.message.contains("cannot read"));
         assert!(err.span.is_none());
     }
@@ -667,10 +684,20 @@ mission main() {
         );
 
         let loaded = load_file(Path::new(&main), &main).unwrap();
-        let hero_names: Vec<&str> = loaded.program.heroes.iter().map(|h| h.name.as_str()).collect();
+        let hero_names: Vec<&str> = loaded
+            .program
+            .heroes
+            .iter()
+            .map(|h| h.name.as_str())
+            .collect();
         assert!(hero_names.contains(&"auth.User"));
         assert!(hero_names.contains(&"billing.User"));
-        let mission_names: Vec<&str> = loaded.program.missions.iter().map(|m| m.name.as_str()).collect();
+        let mission_names: Vec<&str> = loaded
+            .program
+            .missions
+            .iter()
+            .map(|m| m.name.as_str())
+            .collect();
         assert!(mission_names.contains(&"auth.verify"));
         assert!(mission_names.contains(&"billing.verify"));
         assert!(mission_names.contains(&"main"));
@@ -725,10 +752,11 @@ mission main() {
             .unwrap();
         match &make.body.stmts[0] {
             Stmt::Return {
-                value: Some(Expr {
-                    kind: ExprKind::StructLit { name, fields },
-                    ..
-                }),
+                value:
+                    Some(Expr {
+                        kind: ExprKind::StructLit { name, fields },
+                        ..
+                    }),
                 ..
             } => {
                 assert_eq!(name, "h.Item");
