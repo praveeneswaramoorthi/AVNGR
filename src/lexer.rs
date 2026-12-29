@@ -488,6 +488,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::approx_constant)]
     fn lexes_literals_and_identifiers() {
         let result = kinds(r#"42 3.14 "hi\n" true false null score_1"#);
         assert_eq!(

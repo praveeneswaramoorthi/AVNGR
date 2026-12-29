@@ -2583,14 +2583,8 @@ impl<'a> Codegen<'a> {
 
         // Build the Router chain.
         let mut chain: Vec<String> = Vec::new();
-        if self.route_entries.is_empty() {
-            if state_fields.is_empty() {
-                chain.push("Router::new()".to_string());
-            } else {
-                chain.push("Router::new()".to_string());
-            }
-        } else {
-            chain.push("Router::new()".to_string());
+        chain.push("Router::new()".to_string());
+        if !self.route_entries.is_empty() {
             for (path, method, fn_name) in &self.route_entries {
                 chain.push(format!(
                     ".route({}, {}({}))",
